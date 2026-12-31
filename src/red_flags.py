@@ -41,17 +41,25 @@ def _pattern(source: str, negatable: bool = False):
     return find
 
 
-_PAY = re.compile(
-    r"(?:\$|£|€|usd\s?)\s?(\d{1,3}(?:,\d{3}){1,2}|\d{2,7})(?:\.\d{2})?\s?(k\b)?\s{0,2}\+?\s{0,2}"
-    r"(?:/|per|a|an|every|each)?\s{0,2}(hour|hourly|hr|day|daily|week|weekly|wk)\b", re.I)
+_AMOUNT = r"(\d{1,3}(?:,\d{3}){1,2}|\d{2,7})(?:\.\d{2})?\s?(k\b)?"
+_PERIOD = r"\s{0,2}\+?\s{0,2}(?:/|per|a|an|every|each)?\s{0,2}(hour|hourly|hr|day|daily|week|weekly|wk{})\b"
+_BIRR = r"(?:birr|etb|br\b\.?|ብር)"
+_PAY = re.compile(r"(?:\$|£|€|usd\s?)\s?" + _AMOUNT + _PERIOD.replace("{}", ""), re.I)
+_BIRR_PERIOD = _PERIOD.replace("{}", "|month|monthly")  # pay in Ethiopia is usually monthly
+_PAY_BIRR = [re.compile(r"(?<!\w)" + _BIRR + r"\s?" + _AMOUNT + _BIRR_PERIOD, re.I),
+             re.compile(r"(?<![\w,.])" + _AMOUNT + r"\s?" + _BIRR + _BIRR_PERIOD, re.I)]
 _PAY_LIMIT = {"h": 150, "d": 1000, "w": 3000}
+# Birr limits follow local pay, not the exchange rate: about four times the highest federal
+# civil-service salary (39,000 birr a month since September 2025).
+_BIRR_LIMIT = {"h": 1000, "d": 8000, "w": 40000, "m": 150000}
 
 
 def _large_pay(text: str) -> Iterator[re.Match]:
-    for match in _PAY.finditer(text):
-        amount = int(match[1].replace(",", "")) * (1000 if match[2] else 1)
-        if amount >= _PAY_LIMIT[match[3][0].lower()]:
-            yield match
+    for pattern, limit in ((_PAY, _PAY_LIMIT), *((p, _BIRR_LIMIT) for p in _PAY_BIRR)):
+        for match in pattern.finditer(text):
+            amount = int(match[1].replace(",", "")) * (1000 if match[2] else 1)
+            if amount >= limit[match[3][0].lower()]:
+                yield match
 
 
 _SECRET = (r"(?:bank(?:ing)? (?:account |login )?(?:details|information|info|number)|bank account|"
@@ -94,7 +102,7 @@ CHECKS = [
           "Be careful with ads that sell the income rather than describe the work.",
           _pattern(r"\b(?:easy|quick|fast) (?:money|cash)\b|\bunlimited (?:income|earnings?|earning potential)\b|"
                    r"\bget rich\b|\bbe your own boss\b|\bfinancial freedom\b|\bwork from home and (?:earn|make)\b|"
-                   r"\b(?:earn|make) (?:up to )?[$£€]\s?\d[\d,]{1,8}[^.!?]{0,20}?\bfrom home\b", negatable=True)),
+                   r"\b(?:earn|make) (?:up to )?(?:[$£€]\s?\d[\d,]{1,8}|" + _BIRR + r"\s?\d[\d,]{1,8}|\d[\d,]{1,8}\s?" + _BIRR + r")[^.!?]{0,20}?\bfrom home\b", negatable=True)),
     Check("short_link", "warning", "Hides where a link goes",
           "Do not open shortened links. Go to the company's website directly.",
           _pattern(r"\b(?:bit\.ly|tinyurl\.com|goo\.gl|t\.co|is\.gd|cutt\.ly|rebrand\.ly|forms\.gle)/[\w-]{1,60}")),

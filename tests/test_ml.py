@@ -70,3 +70,9 @@ def test_metrics():
     assert best_threshold(y, p, beta=1) == pytest.approx(0.7)
     m = fraud_metrics(y, np.array(p), 0.5)
     assert m["confusion_matrix"] == [[1, 1], [0, 2]] and m["recall_fraud"] == 1
+
+
+def test_thousands_get_a_readable_label():
+    """TF-IDF splits "60,000" into "60" and "000"; "000" alone means nothing to a reader."""
+    from src.predict import describe
+    assert describe("text:000") == "Amounts such as “10,000”"

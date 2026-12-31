@@ -110,7 +110,7 @@ export const EXAMPLE_JOB: JobInput = {
   ...EMPTY_JOB,
   title: "Data Entry Clerk - Work From Home",
   description:
-    "Earn $3500 weekly working from home. No experience needed, we train you. A small registration fee secures your position. " +
+    "Earn 60,000 birr weekly working from home. No experience needed, we train you. A small registration fee secures your position. " +
     "Send your bank account details to our manager on WhatsApp and start today.",
   requirements: "Computer with internet access. Must be 18 or older.",
 };

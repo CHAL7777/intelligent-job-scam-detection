@@ -30,7 +30,7 @@ _EMPTY_TEXT = {
     "desc_len": "No description text", "profile_len": "No company profile text",
     "req_len": "No requirements text", "suspicious_term_count": "No watch-list phrases",
 }
-_TOKEN_TEXT = {"urltoken": "Contains a web link", "emailtoken": "Contains an email address",
+_TOKEN_TEXT = {"000": "Amounts such as “10,000”", "urltoken": "Contains a web link", "emailtoken": "Contains an email address",
                "phonetoken": "Contains a phone number"}
 _OTHER_TEXT = {
     "desc_len": "Description length", "profile_len": "Company profile length",

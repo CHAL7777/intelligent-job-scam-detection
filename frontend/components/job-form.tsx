@@ -83,7 +83,7 @@ function FullForm({ initial }: { initial: JobInput }) {
         ))}
         <div className="grid gap-5 sm:grid-cols-3">
           <Field id="salary_range" label="Salary">
-            <input id="salary_range" maxLength={100} placeholder="40000-50000" className="field" value={job.salary_range} onChange={(e) => set({ salary_range: e.target.value })} />
+            <input id="salary_range" maxLength={100} placeholder="15,000-20,000 birr" className="field" value={job.salary_range} onChange={(e) => set({ salary_range: e.target.value })} />
           </Field>
           <Choice id="employment_type" label="Employment type" options={TYPES} value={job.employment_type} onChange={(v) => set({ employment_type: v })} />
           <Choice id="required_experience" label="Experience level" options={LEVELS} value={job.required_experience} onChange={(v) => set({ required_experience: v })} />

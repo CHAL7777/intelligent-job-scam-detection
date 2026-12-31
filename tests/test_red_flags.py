@@ -21,6 +21,11 @@ def ids(text):
     ("WhatsApp: +1 555 010 9999", "chat_contact"),
     ("Write to hiring.acme@gmail.com today", "free_email"),
     ("Earn $5,000 weekly from your sofa", "large_pay"),
+    ("Earn 60,000 birr weekly from your sofa", "large_pay"),
+    ("Salary: ETB 200,000 per month, no experience", "large_pay"),
+    ("Up to Br. 10,000 a day", "large_pay"),
+    ("200,000 ብር monthly", "large_pay"),
+    ("Earn 9,000 birr working from home", "easy_money"),
     ("Quick money for everyone", "easy_money"),
     ("Apply at bit.ly/3xYz", "short_link"),
 ])
@@ -35,6 +40,9 @@ def test_flags_fire(text, expected):
     "Our clients include WhatsApp, MoneyGram and Heartland Payment Systems.",
     "Write to jobs@acme.com and we will reply.",
     "The salary is $1,200 per week plus benefits.",
+    "The salary is 18,000 birr per month plus benefits.",
+    "Senior engineer, ETB 90,000 monthly.",
+    "You will make 50 calls a day from home.",
     "You will review bank account data for our finance team.",
     "Do not send your bank account details by email.",
 ])
@@ -51,7 +59,7 @@ def test_quote_shows_the_words_in_context():
 
 
 @pytest.mark.parametrize("hostile", ["1" * 20_000, "a." * 10_000, "<" * 20_000, "+1 " * 6_600, "mso-" * 5_000,
-                                     "www." * 5_000, "pay " * 5_000, "$1,111" * 3_300, "send " * 4_000, "a@" * 10_000])
+                                     "www." * 5_000, "pay " * 5_000, "$1,111" * 3_300, "1,111 birr" * 2_000, "br 1" * 5_000, "send " * 4_000, "a@" * 10_000])
 def test_hostile_text_stays_fast(hostile):
     """These once took up to 6.5 seconds each."""
     start = time.perf_counter()
