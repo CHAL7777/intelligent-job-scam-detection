@@ -138,107 +138,62 @@ Interpretation held in teaching:
 
 ---
 
+### Stage 7 — Model comparison and evaluation ✅
+
+- `python -m src.train` compares 5 models with 5-fold cross-validation on the training split, picks the best by PR-AUC, sets two thresholds from out-of-fold scores, then scores the test split
+- Winner: Logistic Regression with a light penalty (`alpha=0.1`), version 1.0.0
+- Results: `models/metrics.json`, notebook `06_model_evaluation.ipynb`, table in `README.md`
+
+### Stage 8 — SHAP ✅
+
+- `src/explain.py`; notebook `07_shap_explainability.ipynb` confirms the values equal the SHAP library's
+
+### Stage 9 — Backend ✅
+
+- FastAPI in `backend/`: `GET /health`, `GET /model-info`, `POST /predict`; model loaded once at startup
+
+### Stage 10 — Frontend ✅
+
+- Next.js in `frontend/`: home page with a quick check, detailed check, result, how it decides, accuracy; every metric comes from `/model-info`
+
+### Stage 11 — Tests and docs ✅
+
+- `python -m pytest`; `docs/ARCHITECTURE.md`; `docs/PRESENTATION.md` (slide outline)
+
+### Stage 12 — Redesign and stronger backend ✅
+
+- Design idea: a fake job ad is bait. A sky, a sea of satin ribbons and one object per verdict: life ring (low), float (medium), hook (high)
+- The verdict and the score scale are ribbons (`components/risk.tsx`); colours and type are in `app/globals.css`
+- The 3D pictures in `frontend/art/` are rendered for this project from `frontend/art/source/scene.js` (see its README)
+- `src/red_flags.py`: eight phrase checks with quotes; a critical one lifts low to medium
+- `backend/guards.py`: size limit, per-visitor and total rate limits, request ids, one error format; `/ready` and `/predict/batch` added
+- Fixed slow text patterns that let one ad occupy the server for seconds
+
+---
+
 ## 4. Current Repository State
 
-```text
-intelligent-job-scam-detection/
-├── data/
-│   ├── raw/jobs.csv                 ✅ EMSCAD
-│   ├── processed/jobs_clean.csv     ✅ cleaned + flags
-│   └── README.md
-├── notebooks/
-│   ├── 01_data_exploration.ipynb    ✅
-│   ├── 02_data_cleaning.ipynb       ❌ missing (cleaning done but not saved as this file)
-│   ├── 03_nlp_preprocessing.ipynb   ✅
-│   ├── 04_feature_engineering.ipynb ✅
-│   ├── 05_model_training.ipynb      ✅ LR baseline
-│   ├── 06_model_evaluation.ipynb    ❌ not created
-│   └── 07_shap_explainability.ipynb ❌ not created
-├── models/
-│   ├── scam_detector_lr.joblib      ✅
-│   └── metrics_lr.json              ✅
-├── src/                             ❌ empty (no modules yet)
-├── backend/                         ❌ empty scaffold only
-├── frontend/                        ❌ empty
-├── tests/                           ❌ empty
-├── requirements-stage1.txt          ⚠️ only early deps (pandas/matplotlib/seaborn/jupyter)
-├── README.md                        ⚠️ stub only
-├── PROJECT_STATUS.md                ✅ this file
-└── .venv/                           ✅ local env (not committed)
-```
-
-### Environment notes for VS Code
-
-- Always select interpreter / Jupyter kernel:  
-  `.../intelligent-job-scam-detection/.venv/bin/python`
-- Kernel display name registered: `Python job-scam-venv`
-- Notebooks do **not** share variables across files — each training notebook must rebuild features or load saved artifacts
+- Both CSV files are committed. `models/` is gitignored: run `python -m src.train` after cloning (one to two minutes).
+- Setup and run commands: `README.md`, "Quick start". Design and API: `docs/ARCHITECTURE.md`.
+- Notebook 05 and `scam_detector_lr.joblib` are the v0.1 baseline. The API serves `scam_detector.joblib` (v1.0.0).
+- VS Code: select `.venv/bin/python` as interpreter and Jupyter kernel.
+- Notebook 05 uses the `liblinear` solver, which scikit-learn 1.12 removes; `requirements.txt` pins below that.
 
 ---
 
-## 5. What Is Left To Do
+## 5. Known Limits and Possible Next Steps
 
-### A. ML / science (continue experiments)
-
-1. **Recreate `02_data_cleaning.ipynb`** from the cleaning script already run (documentation completeness).
-2. **Improve text cleaning** (strip more HTML/CSS/number junk before TF-IDF).
-3. **Model comparison** on the **same** stratified split / methodology:
-   - Multinomial Naive Bayes (text-focused; may need text-only or non-negative features)
-   - Random Forest
-   - Gradient Boosting (e.g. HistGradientBoosting or sklearn GBM)
-   - Compare with fraud precision/recall/F1, ROC-AUC, PR-AUC — not accuracy alone
-4. **Proper evaluation notebook** (`06_model_evaluation.ipynb`): confusion matrices, model comparison charts, FP/FN discussion.
-5. **Class imbalance options** (optional): compare `class_weight` vs resampling **inside train fold only** (no leakage).
-6. **SHAP** (`07_shap_explainability.ipynb`):
-   - Global importance
-   - Local explanations for single predictions
-   - Must be consistent with the **actual** trained pipeline
-   - For LR + sparse TF-IDF, prefer a tractable approach (e.g. linear explainer / sampled features); document limitations
-7. **Export production inference helper** in `src/` (`preprocessing.py`, `features.py`, `predict.py`, `train.py`, `evaluate.py`) so API doesn’t depend on notebooks.
-8. **Full `requirements.txt`** (sklearn, scipy, joblib, shap, fastapi, uvicorn, pydantic, etc.).
-
-### B. Backend (not started)
-
-- FastAPI app under `backend/`
-- Load `models/scam_detector_lr.joblib` once at startup (never retrain per request)
-- Endpoints:
-  - `GET /health`
-  - `GET /model-info` (version + **real** metrics from JSON)
-  - `POST /predict` (Pydantic schemas; return class, probabilities, version, explanation payload)
-- Error handling + basic tests
-
-### C. Frontend (not started)
-
-- Next.js + TypeScript + Tailwind
-- Dark navy/blue AI security dashboard theme
-- Pages: Dashboard, Analyze form, Results, Explainability, Model Performance
-- Charts via Recharts; icons via Lucide
-- All displayed metrics must come from real experiment files / API — no fake numbers
-
-### D. Integration & delivery
-
-- Frontend ↔ backend wiring
-- Tests + testing docs
-- Comprehensive GitHub README (dataset citation, setup, limitations, how to reproduce)
-- Architecture diagram
-- University presentation materials
-- Git hygiene: do not commit raw/processed CSVs or large binaries unless intentional; `.gitignore` already ignores `data/raw/*`, `data/processed/*`, `models/*` (keep regenerating instructions)
+1. Some ads repeat a description under a new title and appear in both train and test. `metrics_unseen_descriptions` reports results without them. A group-aware split would remove the issue at the source.
+2. The score is not a calibrated probability. Calibration would need its own held-out fold.
+3. The data is from 2012–2014 and one platform. Newer labelled ads would help most.
+4. Ads without a logo or company profile score higher, so small honest employers may be flagged.
+5. Turn `docs/PRESENTATION.md` into slides.
+6. No deployment setup yet (hosting, HTTPS, a reverse proxy that sets `X-Forwarded-For`).
+7. The phrase checks need newer labelled ads to measure how many scams they catch.
 
 ---
 
-## 6. Recommended Next Session Order (for Claude)
-
-1. Freeze LR as baseline; add model comparison notebook with identical split (`random_state=42`).
-2. Pick best model by **fraud F1 / PR-AUC / recall tradeoff**; save new joblib if better.
-3. SHAP notebook + save example explanations.
-4. Refactor inference into `src/predict.py`.
-5. FastAPI backend serving the saved artifact.
-6. Next.js frontend consuming `/predict` and `/model-info`.
-7. Polish README + presentation.
-
----
-
-## 7. Important Technical Decisions Already Made
+## 6. Important Technical Decisions Already Made
 
 | Decision | Choice | Rationale |
 |----------|--------|-----------|
@@ -249,26 +204,25 @@ intelligent-job-scam-detection/
 | Baseline model | Logistic Regression + `class_weight="balanced"` | Strong TF-IDF baseline; favors scam recall |
 | Feature dim | 5023 | 5000 TF-IDF + 9 meta + 14 one-hot |
 | Artifact format | Single joblib dict | Easy API load |
+| Model choice (v1.0.0) | Highest cross-validated PR-AUC | Test split never influences a choice |
+| Thresholds | Medium: best F2, High: best F1, out-of-fold | A missed scam costs more than a false alarm |
+| Suspicious terms | Whole-word match | "fee" used to match "coffee" and "feedback" |
+| Links, emails, phones | Real ones map to EMSCAD's masked tokens | Pasted ads then look like training ads |
 
 ---
 
-## 8. How to Reload the Trained Baseline
+## 7. How to Use the Model from Python
 
 ```python
-import joblib
-artifact = joblib.load("models/scam_detector_lr.joblib")
-model = artifact["model"]
-vectorizer = artifact["vectorizer"]
-encoder = artifact["encoder"]
-metrics = artifact["metrics"]
-print(artifact["model_version"], metrics)
-```
+from src.predict import Detector
 
-Note: end-to-end prediction for a raw job form still needs the same feature-building steps used at train time (text concat, meta flags, lengths, suspicious term count, one-hot cats). This logic should be centralized in `src/` next.
+detector = Detector()  # loads models/scam_detector.joblib
+print(detector.predict({"title": "Data entry clerk", "description": "Work from home. Pay a small fee to start."}))
+```
 
 ---
 
-## 9. Student context
+## 8. Student context
 
 - Software engineering student, intermediate Python
 - Prefers step-by-step teaching; understands ML engineering, not copy-paste only
@@ -278,10 +232,6 @@ Note: end-to-end prediction for a raw job form still needs the same feature-buil
 
 ---
 
-## 10. Bottom line
+## 9. Bottom line
 
-**Done:** data → EDA → clean → TF-IDF/features → leakage-safe split → Logistic Regression baseline with real metrics and saved artifacts.  
-
-**Not done:** model comparison, SHAP, `src/` modules, FastAPI, Next.js, tests, full README/presentation.
-
-Continue from **model comparison** or **SHAP**, then backend/frontend.
+All planned stages are done: data, cleaning, features, model comparison, SHAP, `src/` modules, API, dashboard, tests and docs. Section 5 lists what could come next.

@@ -1,0 +1,71 @@
+@import "tailwindcss";
+@import "@fontsource-variable/gabarito";
+@import "@fontsource-variable/figtree";
+
+/* A fake job ad is bait: sky above, a sea of ribbons below, and three objects for the verdicts. */
+@theme {
+  --color-page: #edf4ff;
+  --color-card: #ffffff;
+  --color-tint: #f1f5fd;
+  --color-line: #dbe4f4;
+  --color-ink: #141a46;
+  --color-muted: #525c80;
+
+  --color-cobalt: #2b4bf2;
+  --color-deep: #1a2fb8;
+  --color-sky: #cfe3ff;
+  --color-coral: #ff7a5c;
+  --color-sun: #ffd04a;
+  --color-mint: #86e5c3;
+  --color-mark: #ffe08a;
+
+  --color-legit: #3157f5;
+  --color-fraud: #e8502e;
+
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Gabarito Variable", ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: 0 1px 2px rgb(20 26 70 / 0.05), 0 18px 40px -18px rgb(20 26 70 / 0.22);
+  --shadow-float: 0 2px 4px rgb(20 26 70 / 0.06), 0 30px 60px -20px rgb(20 26 70 / 0.38);
+}
+
+@layer base {
+  html { scroll-padding-top: 6.5rem; }
+  body { @apply bg-page text-ink font-sans text-[1.0625rem] leading-relaxed antialiased; }
+  h1, h2, h3 { @apply font-display text-balance; }
+  h1 { @apply text-5xl leading-[0.98] font-extrabold tracking-[-0.03em] sm:text-7xl; }
+  h2 { @apply text-3xl leading-[1.05] font-extrabold tracking-[-0.02em] sm:text-[2.6rem]; }
+  h3 { @apply text-xl leading-snug font-bold; }
+  p, li { @apply text-pretty; }
+  :focus-visible { outline: 3px solid var(--color-cobalt); outline-offset: 3px; }
+  button:not(:disabled) { cursor: pointer; }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-[78rem] px-4 sm:px-8; }
+  .card { @apply bg-card shadow-card min-w-0 rounded-[2rem] p-6 sm:p-8; }
+  .tile { @apply relative min-w-0 overflow-hidden rounded-[2rem] p-6 sm:p-8; }
+  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-7 py-3 font-display text-lg font-bold transition-[background-color,transform] active:scale-[0.98] disabled:opacity-60; }
+  .btn-primary { @apply bg-cobalt text-white hover:bg-deep; }
+  .btn-ink { @apply bg-ink text-white hover:bg-deep; }
+  .btn-quiet { @apply bg-card text-ink shadow-card hover:bg-sky; }
+  .field { @apply bg-tint text-ink placeholder:text-muted w-full rounded-2xl border-[1.5px] border-[#8391b8] px-4 py-3 transition-colors hover:border-ink focus:border-cobalt focus:bg-white focus:outline-none; }
+  .inline-link { @apply text-cobalt inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4 hover:text-deep; }
+  mark { @apply bg-mark text-ink rounded-md px-1 py-0.5 font-bold; }
+
+  /* Verdict: a ribbon wrapped round the left edge of its panel, with a cut tail. */
+  .verdict { position: relative; width: fit-content; margin-left: -2.5rem; filter: drop-shadow(0 10px 12px rgb(20 26 70 / 0.28)); }
+  .verdict > * { background: var(--color-ink); color: #fff; padding: 0.85rem 2.9rem 0.95rem 2.5rem; clip-path: polygon(0 0, 100% 0, calc(100% - 1.7rem) 50%, 100% 100%, 0 100%); }
+  .verdict::after { content: ""; position: absolute; left: 0; top: 100%; width: 0.75rem; height: 0.65rem; background: #060a2a; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+  @media (width >= 40rem) { .verdict { margin-left: -3.75rem; } .verdict > * { padding-inline: 3.75rem 4rem; } }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sway { animation: sway 5s ease-in-out infinite; transform-origin: 70% 0; }
+  .bob { animation: bob 4.5s ease-in-out infinite; }
+  .drift { animation: drift 11s ease-in-out infinite; }
+  .pin { animation: slide 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  @keyframes sway { 0%, 100% { rotate: -2.2deg; } 50% { rotate: 2.4deg; } }
+  @keyframes bob { 0%, 100% { translate: 0 0; rotate: 0deg; } 50% { translate: 0 -0.8rem; rotate: -2deg; } }
+  @keyframes drift { 0%, 100% { translate: -51.5% 0; } 50% { translate: -48.5% 0.4rem; } }
+  @keyframes slide { from { left: 0%; } }
+}

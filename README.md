@@ -1,6 +1,6 @@
 # Intelligent Job Scam Detection System
 
-NLP + Machine Learning system that estimates whether an online job advertisement is **legitimate** or **potentially fraudulent**, with a path to Explainable AI (SHAP), a FastAPI backend, and a Next.js dashboard.
+NLP + Machine Learning system that estimates whether an online job advertisement is **legitimate** or **potentially fraudulent**, with SHAP explanations, a FastAPI backend, and a Next.js dashboard.
 
 > **Important:** Predictions are probabilistic risk estimates for research and education. They do **not** prove that a posting is a scam. Always combine model output with human judgment and official reporting channels.
 
@@ -14,9 +14,22 @@ NLP + Machine Learning system that estimates whether an online job advertisement
 | Cleaning, TF-IDF, feature engineering | Done |
 | Leakage-safe stratified train/test split | Done |
 | Logistic Regression baseline (`class_weight="balanced"`) | Done |
-| Model comparison / SHAP / API / Frontend | In progress |
+| Model comparison (5 models, cross-validated) | Done |
+| SHAP explanations, global and per ad | Done |
+| FastAPI backend, Next.js dashboard, tests | Done |
 
-**Baseline test results** (held-out 20%, `random_state=42`, after text-key deduplication):
+**Current model (v1.0.0)**: Logistic Regression with a light penalty, on the held-out 20% (`random_state=42`, 3,199 ads, 143 scams):
+
+| Setting | Recall | Precision | F1 | PR-AUC | Missed scams | False alarms |
+|---------|-------:|----------:|---:|-------:|-------------:|-------------:|
+| Medium risk and above | 0.9161 | 0.6859 | 0.7844 | 0.9009 | 12 | 60 |
+| High risk only | 0.8322 | 0.8151 | 0.8235 | 0.9009 | 24 | 27 |
+| Medium and above, only ads whose description is not in training (2,827) | 0.9000 | 0.6429 | 0.7500 | 0.8704 | 12 | 60 |
+| Baseline v0.1 | 0.9231 | 0.4731 | 0.6256 | 0.8041 | 11 | 147 |
+
+The third row matters: 372 test ads repeat a description from training under another title, which flatters the first two rows.
+
+**Baseline v0.1 in detail** (notebook 05):
 
 | Metric | Value |
 |--------|------:|
@@ -29,7 +42,7 @@ NLP + Machine Learning system that estimates whether an online job advertisement
 
 Confusion matrix `[[TN, FP], [FN, TP]]` = `[[2909, 147], [11, 132]]`
 
-These numbers come from an actual training run (`models/metrics_lr.json`). Do not replace them with invented values.
+The baseline comes from notebook 05; the v1.0.0 numbers come from `python -m src.train` (`models/metrics.json`). Do not replace them with invented values.
 
 ---
 
@@ -77,12 +90,17 @@ Raw EMSCAD CSV
     → TF-IDF (unigrams + bigrams)
     → structured flags & lengths + one-hot categoricals
     → stratified train/test split (fit vectorizer/encoder on train only)
-    → Logistic Regression (class_weight="balanced")
-    → evaluate fraud precision / recall / F1 / ROC-AUC / PR-AUC
-    → (next) model comparison, SHAP, FastAPI, Next.js
+    → compare 5 models with 5-fold CV on the training part (PR-AUC)
+    → choose two thresholds from out-of-fold training scores
+    → score the test part once
+    → SHAP explanations → FastAPI → Next.js
 ```
 
-### Feature design (current baseline)
+### Feature design
+
+Version 1.0.0 keeps the baseline's features (listed below) with these changes: 20,000 TF-IDF terms with sublinear term counts, log-scaled lengths, all features scaled to 0–1, stronger removal of HTML/Word residue, and whole-word matching for suspicious terms (before, “fee” also matched “coffee” and “feedback”).
+
+Baseline v0.1:
 
 **Text:** TF-IDF, `ngram_range=(1,2)`, `min_df=2`, `max_df=0.95`, `max_features=5000`
 
@@ -111,18 +129,22 @@ Raw EMSCAD CSV
 ```text
 intelligent-job-scam-detection/
 ├── data/
-│   ├── raw/                 # place jobs.csv here (gitignored)
-│   └── processed/           # jobs_clean.csv (gitignored)
+│   ├── raw/jobs.csv
+│   └── processed/jobs_clean.csv
 ├── notebooks/
 │   ├── 01_data_exploration.ipynb
+│   ├── 02_data_cleaning.ipynb
 │   ├── 03_nlp_preprocessing.ipynb
 │   ├── 04_feature_engineering.ipynb
-│   └── 05_model_training.ipynb      # rebuilds features + trains LR
+│   ├── 05_model_training.ipynb      # baseline v0.1
+│   ├── 06_model_evaluation.ipynb    # model comparison, thresholds, errors
+│   └── 07_shap_explainability.ipynb
 ├── models/                  # joblib + metrics (gitignored; regenerate)
-├── src/                     # upcoming: reusable train/predict modules
-├── backend/                 # upcoming: FastAPI
-├── frontend/                # upcoming: Next.js dashboard
-├── tests/
+├── src/                     # preprocessing, features, red flags, train, evaluate, explain, predict
+├── backend/                 # FastAPI app
+├── frontend/                # Next.js dashboard
+├── tests/                   # pytest: ML code and API
+├── docs/                    # architecture, presentation outline
 ├── PROJECT_STATUS.md        # detailed handoff / progress log
 ├── requirements.txt
 └── README.md
@@ -130,19 +152,49 @@ intelligent-job-scam-detection/
 
 ---
 
-## Setup (Fedora / Linux)
+## Quick start
+
+Needs Python 3.12+ and Node.js 20.9+.
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python -m src.train                          # one to two minutes; writes models/
+python -m pytest                             # optional
+uvicorn backend.main:app --port 8000         # API, docs at /docs
+```
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev                                  # http://localhost:3000
+```
+
+If a port is taken, pick others: `uvicorn backend.main:app --port 8100`, then
+`BACKEND_URL=http://127.0.0.1:8100 npm run dev -- -p 3100`.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and API, and
+[docs/PRESENTATION.md](docs/PRESENTATION.md) for a slide outline.
+
+---
+
+## Detailed setup (Fedora / Linux)
 
 ### 1. Clone and create a virtual environment
 
 ```bash
-cd ~/Code-room/code-collection/intelligent-job-scam-detection
+cd intelligent-job-scam-detection
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 2. Download the dataset
+### 2. Dataset
+
+Both CSV files are in the repository, so you can skip this step. To fetch the raw file yourself:
 
 1. Download EMSCAD from Kaggle (`fake_job_postings.csv` or equivalent).  
 2. Save as:
@@ -180,13 +232,16 @@ Run notebooks in order (or jump to `05`, which is self-contained):
 | Notebook | Purpose |
 |----------|---------|
 | `01_data_exploration.ipynb` | Shape, missingness, class balance, EDA plots |
+| `02_data_cleaning.ipynb` | Cleaning and removal of repeated ads |
 | `03_nlp_preprocessing.ipynb` | TF-IDF exploration |
 | `04_feature_engineering.ipynb` | Combined features + leakage-safe split |
 | `05_model_training.ipynb` | Train LR, metrics, save `scam_detector_lr.joblib` |
+| `06_model_evaluation.ipynb` | Model comparison, thresholds, errors (after `python -m src.train`) |
+| `07_shap_explainability.ipynb` | SHAP, checked against the SHAP library (after `python -m src.train`) |
 
-Cleaning was executed successfully and produced `data/processed/jobs_clean.csv` (15,993 rows after removing 1,887 text-key duplicates). A dedicated `02_data_cleaning.ipynb` may be recreated for documentation completeness.
+Cleaning was executed successfully and produced `data/processed/jobs_clean.csv` (15,993 rows after removing 1,887 text-key duplicates).
 
-### Load the saved artifact
+### Load the baseline artifact
 
 ```python
 import joblib
@@ -222,12 +277,13 @@ The baseline favors **catching scams** (high recall) at the cost of more false a
 - [x] TF-IDF + structured features  
 - [x] Leakage-safe evaluation protocol  
 - [x] Logistic Regression baseline + saved metrics  
-- [ ] Model comparison (Naive Bayes, Random Forest, Gradient Boosting)  
-- [ ] SHAP global / local explanations  
-- [ ] Refactor inference into `src/`  
-- [ ] FastAPI (`/health`, `/model-info`, `/predict`)  
-- [ ] Next.js dashboard (analyze, results, explainability, performance)  
-- [ ] Tests, architecture diagram, presentation materials  
+- [x] Model comparison (Naive Bayes, Random Forest, Gradient Boosting)  
+- [x] SHAP global / local explanations  
+- [x] Refactor inference into `src/`  
+- [x] FastAPI (`/health`, `/model-info`, `/predict`)  
+- [x] Next.js dashboard (analyze, results, explainability, performance)  
+- [x] Tests, architecture diagram, presentation outline  
+- [x] Phrase checks with quotes, API limits and error format, redesign with original 3D pictures  
 
 See **`PROJECT_STATUS.md`** for a full handoff log.
 
@@ -235,11 +291,11 @@ See **`PROJECT_STATUS.md`** for a full handoff log.
 
 ## Technology stack
 
-**ML / data:** Python, Pandas, NumPy, Matplotlib, Seaborn, scikit-learn, TF-IDF, Joblib, (planned) SHAP  
+**ML / data:** Python, Pandas, NumPy, Matplotlib, Seaborn, scikit-learn, TF-IDF, Joblib, SHAP  
 
-**Backend (planned):** FastAPI, Pydantic  
+**Backend:** FastAPI, Pydantic  
 
-**Frontend (planned):** Next.js, TypeScript, Tailwind CSS, Recharts, Lucide  
+**Frontend:** Next.js, TypeScript, Tailwind CSS, Recharts, Lucide  
 
 ---
 
@@ -256,7 +312,7 @@ See **`PROJECT_STATUS.md`** for a full handoff log.
 ## License & data
 
 Code in this repository is for educational / research use unless otherwise specified.  
-EMSCAD redistribution follows the terms of the source you download from (Kaggle mirror currently lists CC0; confirm on the page you use). **Do not commit** the large CSV files if your course/GitHub policy prefers external data download steps (already covered by `.gitignore`).
+EMSCAD redistribution follows the terms of the source you download from (Kaggle mirror currently lists CC0; confirm on the page you use). The CSV files are committed here; remove them if your course policy prefers a download step.
 
 ---
 
