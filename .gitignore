@@ -19,10 +19,7 @@ env/
 !.env.example
 
 # Data (large; download separately — do not commit raw EMSCAD)
-data/raw/*
-!data/raw/.gitkeep
-data/processed/*
-!data/processed/.gitkeep
+
 
 # Models (binary artifacts; document how to regenerate)
 models/*
